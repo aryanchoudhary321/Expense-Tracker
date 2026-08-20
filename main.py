@@ -3,6 +3,7 @@
 from datetime import datetime
 import math
 
+import analytics
 import storage
 
 
@@ -117,6 +118,76 @@ def handle_view_expenses() -> None:
         )
 
 
+def prompt_month_filter() -> str:
+    """Prompt for a YYYY-MM month filter, or empty input for all-time summary."""
+    while True:
+        raw = input("Month filter (YYYY-MM, or press Enter for all-time): ").strip()
+        if not raw:
+            return ""
+        try:
+            parsed = datetime.strptime(raw, "%Y-%m")
+            return parsed.strftime("%Y-%m")
+        except ValueError:
+            print("Invalid format. Please use YYYY-MM or press Enter for all-time.")
+
+
+def handle_summary() -> None:
+    """Display total spending and a category breakdown with an ASCII bar chart."""
+    year_month = prompt_month_filter()
+    expenses = storage.get_all_expenses()
+    if not expenses:
+        print("No expenses recorded yet.")
+        return
+
+    filtered = analytics.filter_by_month(expenses, year_month)
+    if not filtered:
+        print(f"No expenses found for {year_month}.")
+        return
+
+    summary = analytics.calculate_summary(filtered)
+    total = float(summary["total"])
+    by_category: dict[str, dict[str, float]] = summary["by_category"]  # type: ignore[assignment]
+
+    label = year_month if year_month else "All-Time"
+    print(f"\n=== Summary ({label}) ===")
+    print(f"Total Spending: {total:.2f}")
+
+    if not by_category:
+        return
+
+    max_bar_width = 25
+    rows = []
+    for category, stats in by_category.items():
+        subtotal = stats["subtotal"]
+        percentage = stats["percentage"]
+        bar_len = round((percentage / 100.0) * max_bar_width)
+        if subtotal > 0 and bar_len == 0:
+            bar_len = 1
+        rows.append(
+            {
+                "Category": category,
+                "Subtotal": f"{subtotal:.2f}",
+                "Share": f"{percentage:.2f}%",
+                "Chart": "#" * bar_len,
+            }
+        )
+
+    cat_w = max(len("Category"), *(len(r["Category"]) for r in rows))
+    sub_w = max(len("Subtotal"), *(len(r["Subtotal"]) for r in rows))
+    share_w = max(len("Share"), *(len(r["Share"]) for r in rows))
+
+    print()
+    print(f"{'Category':<{cat_w}} | {'Subtotal':>{sub_w}} | {'Share':>{share_w}} | Chart")
+    print(f"{'-' * cat_w}-+-{'-' * sub_w}-+-{'-' * share_w}-+-{'-' * max_bar_width}")
+    for row in rows:
+        print(
+            f"{row['Category']:<{cat_w}} | "
+            f"{row['Subtotal']:>{sub_w}} | "
+            f"{row['Share']:>{share_w}} | "
+            f"{row['Chart']}"
+        )
+
+
 def main() -> None:
     """Run the interactive terminal menu loop."""
     while True:
@@ -128,7 +199,7 @@ def main() -> None:
             elif choice == "2":
                 handle_view_expenses()
             elif choice == "3":
-                print("Coming soon...")
+                handle_summary()
             elif choice == "4":
                 print("Exiting CLI Expense Tracker. Goodbye!")
                 break
