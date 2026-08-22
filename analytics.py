@@ -62,7 +62,7 @@ def calculate_summary(expenses: list[dict[str, str]]) -> dict[str, object]:
 
     for expense in expenses:
         amount = _parse_amount(expense.get("Amount", 0))
-        category = str(expense.get("Category", "")).strip() or "Uncategorized"
+        category = " ".join(str(expense.get("Category", "")).split()).title() or "Uncategorized"
         category_totals[category] = category_totals.get(category, 0.0) + amount
         total += amount
 

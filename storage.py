@@ -1,6 +1,7 @@
 """CSV persistence utilities for the CLI Expense Tracker."""
 
 import csv
+import math
 import os
 
 DEFAULT_FILENAME = "expenses.csv"
@@ -31,13 +32,14 @@ def add_expense(
     """Ensure storage exists and append a new expense row to the CSV file."""
     init_storage(filename)
 
+    normalized_category = " ".join(str(category).split()).title()
     with open(filename, mode="a", newline="", encoding="utf-8") as csv_file:
         writer = csv.writer(csv_file)
-        writer.writerow([date, category, amount, description])
+        writer.writerow([str(date).strip(), normalized_category, amount, str(description).strip()])
 
 
 def get_all_expenses(filename: str = DEFAULT_FILENAME) -> list[dict[str, str]]:
-    """Return all recorded expenses as a list of dictionaries."""
+    """Return valid recorded expenses, safely skipping empty or malformed rows."""
     init_storage(filename)
 
     expenses: list[dict[str, str]] = []
@@ -48,10 +50,20 @@ def get_all_expenses(filename: str = DEFAULT_FILENAME) -> list[dict[str, str]]:
 
         for row in reader:
             cleaned = {
-                header: "" if row.get(header) is None else str(row.get(header))
+                header: "" if row.get(header) is None else str(row.get(header)).strip()
                 for header in HEADERS
             }
-            if any(cleaned.values()):
-                expenses.append(cleaned)
+            if not cleaned["Date"] or not cleaned["Category"] or not cleaned["Amount"]:
+                continue
+
+            try:
+                amount = float(cleaned["Amount"])
+            except (TypeError, ValueError):
+                continue
+
+            if not math.isfinite(amount):
+                continue
+
+            expenses.append(cleaned)
 
     return expenses
