@@ -17,25 +17,26 @@ def display_menu() -> None:
 
 
 def prompt_date() -> str:
-    """Prompt for a DD-MM-YYYY date, defaulting to today on empty input."""
-    today = datetime.now().strftime("%d-%m-%Y")
+    """Prompt for a YYYY-MM-DD date, defaulting to today on empty input."""
+    today = datetime.now().strftime("%Y-%m-%d")
     while True:
-        raw = input(f"Date (DD-MM-YYYY) [{today}]: ").strip()
+        raw = input(f"Date (YYYY-MM-DD) [{today}]: ").strip()
         if not raw:
             return today
         try:
-            parsed = datetime.strptime(raw, "%d-%m-%Y")
-            return parsed.strftime("%d-%m-%Y")
+            parsed = datetime.strptime(raw, "%Y-%m-%d")
+            return parsed.strftime("%Y-%m-%d")
         except ValueError:
-            print("Invalid date format. Please use DD-MM-YYYY.")
+            print("Invalid date format. Please use YYYY-MM-DD.")
 
 
 def prompt_category() -> str:
-    """Prompt for a non-empty expense category."""
+    """Prompt for a non-empty expense category and normalize it to Title Case."""
     while True:
-        category = input(
+        raw = input(
             "Category (e.g., Food, Transport, Bills, Shopping, Other): "
-        ).strip()
+        )
+        category = " ".join(raw.split()).title()
         if category:
             return category
         print("Category cannot be empty.")
